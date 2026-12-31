@@ -24,7 +24,8 @@ public class DebeziumListener {
 
     private final PropertyCacheService propertyCacheService;
 
-    @KafkaListener(topics = "property.debezium.debezium_property", containerFactory = "kafkaListenerDebezium", groupId = "kafkaListenerDebezium")
+    @KafkaListener(topics = "property.debezium.debezium_property", containerFactory = "kafkaListenerDebezium", groupId = "kafkaListenerDebezium",
+            autoStartup = "${app.kafka.listener.auto-startup:true}")
     public void debeziumListener(@Payload(required = false) PropertyListener message) {
         try {
             if (message.getPayload().getOp().equals("c")) {
