@@ -65,7 +65,7 @@ services:
       KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
 
   debezium:
-    image: debezium/connect:2.7.3.Final
+    image: debezium/connect:3.0.0.Final
     container_name: debezium
     ports:
       - 8083:8083
