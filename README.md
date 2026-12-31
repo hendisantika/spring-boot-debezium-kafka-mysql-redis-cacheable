@@ -1,15 +1,27 @@
-# Project Name
+# Spring Boot Debezium Kafka MySQL Redis Cacheable
+
+[![Java CI with Maven](https://github.com/hendisantika/spring-boot-debezium-kafka-mysql-redis-cacheable/actions/workflows/maven.yml/badge.svg)](https://github.com/hendisantika/spring-boot-debezium-kafka-mysql-redis-cacheable/actions/workflows/maven.yml)
+![Java](https://img.shields.io/badge/Java-25-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen?logo=springboot)
 
 Spring Boot-Debezium for Change Data Capture (CDC)-Kafka-MySQL-Redis-Cacheable ( All in one comprehensive example )
 
 ## Tech Stack
 
-- Java 21
-- Spring Boot 3.3.0
-- MySQL
-- Apache Kafka
+- Java 25
+- Spring Boot 4.2.1 (Spring Kafka, Spring Data JPA, Spring Data Redis)
+- Jackson 3 (`tools.jackson`)
+- MySQL 9.4
+- Apache Kafka (Confluent 7.6.1) + Kafka UI
 - Redis
-- Debezium
+- Debezium Connect 2.7.3
+- H2 (in-memory database for tests)
+
+## Prerequisites
+
+- JDK 25
+- Docker & Docker Compose
+- Maven 3.9+ (or use the bundled `./mvnw` wrapper)
 
 ## Medium
 
@@ -23,14 +35,42 @@ Spring Boot-Debezium for Change Data Capture (CDC)-Kafka-MySQL-Redis-Cacheable (
 
 ```shell
 # Clone the repository
-git clone hhttps://github.com/hendisantika/spring-boot-debezium-kafka-mysql-redis-cacheable.git
+git clone https://github.com/hendisantika/spring-boot-debezium-kafka-mysql-redis-cacheable.git
 
 # Change directory
 cd spring-boot-debezium-kafka-mysql-redis-cacheable
 
-# Install dependencies
-docker-compose up -d
+# Start MySQL, Kafka, Zookeeper, Kafka UI, Redis and Debezium
+docker compose up -d
+
+# Run the application
+./mvnw spring-boot:run
 ```
+
+| Service      | URL / Port              |
+|--------------|-------------------------|
+| Application  | http://localhost:8080   |
+| Kafka UI     | http://localhost:9000   |
+| Debezium     | http://localhost:8083   |
+| MySQL        | localhost:3307          |
+| Kafka        | localhost:29092         |
+| Redis        | localhost:6379          |
+
+## Build & Test
+
+```shell
+./mvnw clean verify
+```
+
+Tests run against an in-memory H2 database (see `src/test/resources/application.yml`) and the Kafka
+listener is disabled with `app.kafka.listener.auto-startup=false`, so no Docker services are needed to build.
+
+## CI/CD & Dependency Updates
+
+- **GitHub Actions** (`.github/workflows/maven.yml`): builds and tests with JDK 25 (Temurin) on every push and pull
+  request to `main`, then submits the Maven dependency graph on pushes.
+- **Dependabot** (`.github/dependabot.yml`): weekly grouped updates for Maven dependencies, GitHub Actions and
+  `compose.yaml` Docker images.
 
 - `Debezium Connector`
 
@@ -54,6 +94,22 @@ curl --location 'http://localhost:8083/connectors' \
         "database.server.id": 1
     }
 }'
+```
+
+- `Kafka Consumer (Jackson 3)`
+
+```java
+private JacksonJsonDeserializer<PropertyListener> customizedJsonDeserializer() {
+    JsonMapper jsonMapper = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
+
+    JacksonJsonDeserializer<PropertyListener> deserializer = new JacksonJsonDeserializer<>(PropertyListener.class, jsonMapper);
+    deserializer.setRemoveTypeHeaders(false);
+    deserializer.addTrustedPackages("*");
+    deserializer.setUseTypeMapperForKey(true);
+    return deserializer;
+}
 ```
 
 - `Redis CacheManager`
